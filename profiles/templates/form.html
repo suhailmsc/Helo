@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Tell us who you are</h1>
+<div class="grid">
+  <form class="panel" method="post" enctype="multipart/form-data">
+    {% csrf_token %}{{ form.non_field_errors }}
+    {% for f in form %}{{ f.errors }}{{ f.label_tag }}{{ f }}{% endfor %}
+    <button>Create my profile</button>
+  </form>
+  <aside class="card" aria-label="Preview">
+    <img class="photo" id="pic" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Ccircle cx='5' cy='4' r='2' fill='%23aab'/%3E%3Cpath d='M1 10a4 3.5 0 0 1 8 0' fill='%23aab'/%3E%3C/svg%3E">
+    <h2 id="p-name">Your name</h2>
+    <p id="p-age">Age</p>
+    <p id="p-ambition">Your ambition</p>
+  </aside>
+</div>
+<script>
+for (const [key, empty] of [['name','Your name'],['age','Age'],['ambition','Your ambition']]) {
+  const input = document.getElementById('id_' + key), out = document.getElementById('p-' + key);
+  const show = () => out.textContent = input.value ? (key === 'age' ? input.value + ' years old' : input.value) : empty;
+  input.addEventListener('input', show); show();
+}
+document.getElementById('id_photo').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (file) document.getElementById('pic').src = URL.createObjectURL(file);
+});
+</script>
+{% endblock %}

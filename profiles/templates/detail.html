@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="single">
+  <div class="card">
+    <img class="photo" src="{{ p.photo.url }}" alt="Photo of {{ p.name }}">
+    <h2>{{ p.name }}</h2>
+    <p>{{ p.age }} years old{% if p.city %}, from {{ p.city }}{% endif %}</p>
+    <p><strong>Ambition:</strong> {{ p.ambition }}</p>
+    {% if p.hobby %}<p><strong>Enjoys:</strong> {{ p.hobby }}</p>{% endif %}
+  </div>
+  <a class="btn" href="{% url 'create' %}">Add another profile</a>
+</div>
+{% endblock %}
