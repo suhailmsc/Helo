@@ -6,8 +6,9 @@ on:
   workflow_dispatch:
 
 env:
-  ACCOUNT_ID: "472044564133"
   REPO: helo
+  ECR_REGION: us-east-1
+  REGISTRY: 472044564133.dkr.ecr.us-east-1.amazonaws.com
 
 jobs:
   build-push:
@@ -25,16 +26,13 @@ jobs:
       - name: Build image
         run: docker build -f dockerfile -t $REPO:${{ github.sha }} .
 
-      - name: Push to both regions
+      - name: Push to ECR
         run: |
-          set -euo pipefail
-          for REGION in us-east-1 eu-north-1; do
-            REGISTRY=$ACCOUNT_ID.dkr.ecr.$REGION.amazonaws.com
-            aws ecr get-login-password --region $REGION \
-              | docker login --username AWS --password-stdin $REGISTRY
-            docker tag $REPO:${{ github.sha }} $REGISTRY/$REPO:${{ github.sha }}
-            docker push $REGISTRY/$REPO:${{ github.sha }}
-          done
+          set -o pipefail
+          aws ecr get-login-password --region $ECR_REGION \
+            | docker login --username AWS --password-stdin $REGISTRY
+          docker tag $REPO:${{ github.sha }} $REGISTRY/$REPO:${{ github.sha }}
+          docker push $REGISTRY/$REPO:${{ github.sha }}
 
   deploy:
     needs: build-push
@@ -45,11 +43,9 @@ jobs:
         include:
           - name: virginia
             host: 54.227.193.51
-            region: us-east-1
             key_secret: VIRGINIA_SSH_KEY
           - name: stockholm
             host: 16.171.149.155
-            region: eu-north-1
             key_secret: STOCKHOLM_SSH_KEY
     steps:
       - name: Configure AWS CLI
@@ -57,7 +53,7 @@ jobs:
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ matrix.region }}
+          aws-region: us-east-1
 
       - name: Set up SSH
         env:
@@ -81,13 +77,13 @@ jobs:
       - name: Log EC2 in to ECR
         run: |
           set -o pipefail
-          aws ecr get-login-password --region ${{ matrix.region }} \
+          aws ecr get-login-password --region $ECR_REGION \
             | ssh -i ~/.ssh/key.pem ubuntu@${{ matrix.host }} \
-              "sudo docker login --username AWS --password-stdin $ACCOUNT_ID.dkr.ecr.${{ matrix.region }}.amazonaws.com"
+              "sudo docker login --username AWS --password-stdin $REGISTRY"
 
       - name: Pull and run the image
         run: |
-          IMAGE=$ACCOUNT_ID.dkr.ecr.${{ matrix.region }}.amazonaws.com/$REPO:${{ github.sha }}
+          IMAGE=$REGISTRY/$REPO:${{ github.sha }}
           ssh -i ~/.ssh/key.pem ubuntu@${{ matrix.host }} "
             set -e
             sudo docker pull $IMAGE
